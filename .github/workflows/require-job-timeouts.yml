@@ -1,0 +1,75 @@
+name: require-job-timeouts
+# Org-required workflow (ruleset "Require job timeouts"), source: softmax-universe/org-workflows.
+# Hosted in a public repo so GitHub Actions starts it on both public and private org repos.
+# Fails a PR that adds or edits a workflow file containing a job without `timeout-minutes`.
+# Only files changed by the PR are checked, so existing workflows never block unrelated PRs.
+# Why: on 2026-12-01 one coworld-minecraft job with no timeout hung for GitHub's 6 h default
+# on ~90 runs and starved every repo's ubuntu-latest queue for 2 h+.
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: require-job-timeouts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ github.event.repository.private && 'nscloud-ubuntu-24.04-amd64-2x4' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Changed workflow jobs declare timeout-minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: python3 {0}
+        run: |
+          import json, os, subprocess, sys, yaml
+
+          def gh(*args):
+              return subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True).stdout
+
+          files = []
+          page = 1
+          while True:
+              batch = json.loads(gh(f"repos/{os.environ['REPO']}/pulls/{os.environ['PR']}/files?per_page=100&page={page}"))
+              files += batch
+              if len(batch) < 100:
+                  break
+              page += 1
+          wf = [f["filename"] for f in files
+                if f["status"] != "removed" and f["filename"].startswith(".github/workflows/")
+                and f["filename"].endswith((".yml", ".yaml"))]
+          if not wf:
+              print("No workflow files changed.")
+              sys.exit(0)
+
+          bad = []
+          for path in wf:
+              raw = gh(f"repos/{os.environ['HEAD_REPO']}/contents/{path}?ref={os.environ['HEAD_SHA']}",
+                       "-H", "Accept: application/vnd.github.raw")
+              try:
+                  doc = yaml.safe_load(raw) or {}
+              except yaml.YAMLError as e:
+                  print(f"::warning file={path}::could not parse YAML ({e}); skipped")
+                  continue
+              for name, job in (doc.get("jobs") or {}).items():
+                  if not isinstance(job, dict) or "uses" in job:
+                      continue  # reusable-workflow calls cannot set timeout-minutes
+                  if "timeout-minutes" not in job:
+                      bad.append((path, name))
+                      print(f"::error file={path}::job '{name}' has no timeout-minutes "
+                            "(GitHub's default is 6 hours; a hang holds a shared runner that long)")
+          if bad:
+              print(f"\n{len(bad)} job(s) missing timeout-minutes. Add e.g. `timeout-minutes: 30` "
+                    "to each job (pick ~2-3x its normal duration).")
+              sys.exit(1)
+          print(f"OK: every job in {len(wf)} changed workflow file(s) declares timeout-minutes.")
