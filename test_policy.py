@@ -28,6 +28,29 @@ class WorkflowBudget(unittest.TestCase):
         ]:
             self.assertTrue(check({"runs-on": label, "timeout-minutes": "15"}))
 
+    def test_bounded_runner_choices(self):
+        job = {"timeout-minutes": "10", "runs-on": "macos-latest"}
+        for condition in [
+            "github.event.pull_request.draft",
+            "matrix.version == '1.0'",
+            "needs.plan.outputs.mode == 'small'",
+        ]:
+            choice = "${{ " + condition + " && 'ubuntu-latest' || 'macos-latest' }}"
+            proposed = {**job, "runs-on": choice}
+            self.assertFalse(check(proposed, job))
+            self.assertTrue(check(proposed))
+            self.assertTrue(check({**proposed, "strategy": {"matrix": {"x": ["a", "b"]}}}, job))
+            self.assertFalse(
+                check({**job, "runs-on": choice.replace("macos-latest", "windows-latest")})
+            )
+        unsafe = "${{ inputs.runner || github.event.pull_request.draft && 'ubuntu-latest' || 'windows-latest' }}"
+        self.assertTrue(check({**job, "runs-on": unsafe}, job))
+
+    def test_touched_jobs_must_add_missing_timeouts(self):
+        job = {"runs-on": "ubuntu-latest"}
+        self.assertFalse(check(job, job))
+        self.assertTrue(check({**job, "steps": [{"run": "echo changed"}]}, job))
+
     def test_timeout_and_review_scope(self):
         for timeout in [None, "0", "16", "${{ inputs.minutes }}"]:
             job = {"timeout-minutes": timeout, "runs-on": "ubuntu-latest"}

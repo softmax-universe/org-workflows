@@ -27,8 +27,10 @@ RUNNERS = re.compile(
     r"|nscloud-ubuntu-(?:22|24)\.04-(?:amd64|arm64)-(?:2x4|4x8|8x16)(?:-with-cache)?"
     r"|blacksmith-(?:2|4|8)vcpu-ubuntu-(?:2204|2404)(?:-arm)?"
 )
-POLICY_RUNNER = (
-    "${{ github.event.repository.private && 'nscloud-ubuntu-24.04-amd64-2x4' || 'ubuntu-latest' }}"
+RUNNER_CHOICE = re.compile(
+    r"\$\{\{\s*(?:github|matrix|needs)\.[a-zA-Z0-9_.-]+"
+    r"(?:\s*==\s*'[a-zA-Z0-9_.-]+')?"
+    r"\s*&&\s*'([a-zA-Z0-9_.-]+)'\s*\|\|\s*'([a-zA-Z0-9_.-]+)'\s*\}\}"
 )
 
 
@@ -81,9 +83,10 @@ def jobs(source):
     return result
 
 
-def known_runner(value):
-    if value == POLICY_RUNNER:
-        return True
+def known_runner(value, previous_label=None):
+    if isinstance(value, str) and (choice := RUNNER_CHOICE.fullmatch(value)):
+        unknown = [label for label in choice.groups() if not RUNNERS.fullmatch(label)]
+        return not unknown or unknown == [previous_label]
     labels = value if isinstance(value, list) else [value]
     if not labels or not isinstance(labels[0], str) or not RUNNERS.fullmatch(labels[0]):
         return False
@@ -172,11 +175,16 @@ def check_job(job, previous, size):
     current = minutes(timeout)
     if not 1 <= current <= MAX_TIMEOUT:
         reduced = current and current < minutes(old_timeout)
-        if expanded or (timeout != old_timeout and not reduced) or not previous:
+        if (
+            expanded
+            or (timeout != old_timeout and not reduced)
+            or (not timeout and job != previous)
+        ):
             yield f"set timeout-minutes to 1–{MAX_TIMEOUT}"
 
     runner = job.get("runs-on")
-    if not known_runner(runner) and (
+    previous_label = previous.get("runs-on") if not expanded else None
+    if not known_runner(runner, previous_label) and (
         not previous
         or expanded
         or runner != previous.get("runs-on")

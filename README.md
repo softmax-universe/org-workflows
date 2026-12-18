@@ -19,7 +19,9 @@ It never checks out candidate code. Changes merged here affect all repositories 
   Reusable calls count once per expansion and omit the caller timeout. Check the callee separately.
 
 Existing limits can stay in place or shrink at the same filename and job ID.
-Adding copies of an oversized job requires fixing its limits. Renames count as additions.
+Add a missing timeout when editing a runner job. Adding copies of an oversized job requires
+fixing its limits. Renames count as additions. A simple condition may select between two approved
+literal runner labels. One choice may retain the previous literal label if the matrix does not grow.
 The evaluator cannot trace upstream changes to an unchanged expression or count across files.
 It charges each unknown matrix 256 jobs against both revisions and rejects new unknown sizes.
 Use lists of literal scalar values, explicit mappings and unique keys.
