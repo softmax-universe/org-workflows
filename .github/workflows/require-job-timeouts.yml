@@ -21,7 +21,7 @@ jobs:
           BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
         run: |
           curl --fail --silent --show-error --retry 2 \
-            https://raw.githubusercontent.com/softmax-universe/org-workflows/refs/heads/main/policy.py \
+            https://raw.githubusercontent.com/softmax-universe/org-workflows/d5f36500d29877930ff841f54f9d56a09e78adcf/policy.py \
             --output "$RUNNER_TEMP/policy.py"
           test -s "$RUNNER_TEMP/policy.py"
           python3 -I "$RUNNER_TEMP/policy.py" --github

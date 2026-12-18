@@ -7,7 +7,7 @@ Keep examples synthetic and private repository information out of code, issues a
 
 The [require-job-timeouts](.github/workflows/require-job-timeouts.yml) check compares changed workflows
 in the proposed merge with the event's base revision on pull requests and merge groups.
-It downloads [policy.py](policy.py) from this repository's main branch and reads Git blobs as YAML.
+It downloads [policy.py](policy.py) from a pinned commit here and reads Git blobs as YAML.
 It never checks out candidate code. Changes merged here affect all repositories using the rule.
 
 - Set a positive integer `timeout-minutes` of at most 15 on every runner job.
