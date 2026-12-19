@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: require-job-timeouts-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: require-job-timeouts-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   require-job-timeouts:
@@ -21,7 +21,7 @@ jobs:
           BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
         run: |
           curl --fail --silent --show-error --retry 2 \
-            https://raw.githubusercontent.com/softmax-universe/org-workflows/c9c486a1c19b272500e2e8baf1912d14b300669c/policy.py \
+            https://raw.githubusercontent.com/softmax-universe/org-workflows/37069155b0c54dac1e3ab209f5fda78dfe7af3b9/policy.py \
             --output "$RUNNER_TEMP/policy.py"
-          echo "fc21323bc6fc679375be824dc97ba4f36d303319fdddba4db6a542918ddbeed6  $RUNNER_TEMP/policy.py" | sha256sum --check
+          echo "e9feac0967fd6161795f532d9936bd0f289c438f499f496f45fb518e6c0898a3  $RUNNER_TEMP/policy.py" | sha256sum --check
           python3 -I "$RUNNER_TEMP/policy.py" --github
