@@ -173,14 +173,8 @@ def check_job(job, previous, size, public):
     timeout = job.get("timeout-minutes")
     old_timeout = previous.get("timeout-minutes")
     current = minutes(timeout)
-    if not 1 <= current <= MAX_TIMEOUT:
-        reduced = current and current < minutes(old_timeout)
-        if (
-            expanded
-            or (timeout != old_timeout and not reduced)
-            or (not timeout and job != previous)
-        ):
-            yield f"set timeout-minutes to 1–{MAX_TIMEOUT}"
+    if not current or (current > MAX_TIMEOUT and (expanded or current > minutes(old_timeout))):
+        yield f"set timeout-minutes to 1–{MAX_TIMEOUT}"
 
     runner = job.get("runs-on")
     if (

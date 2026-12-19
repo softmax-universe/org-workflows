@@ -46,10 +46,12 @@ class WorkflowBudget(unittest.TestCase):
         unsafe = "${{ inputs.runner || github.event.pull_request.draft && 'ubuntu-latest' || 'windows-latest' }}"
         self.assertTrue(check({**job, "runs-on": unsafe}, job))
 
-    def test_touched_jobs_must_add_missing_timeouts(self):
-        job = {"runs-on": "ubuntu-latest"}
-        self.assertFalse(check(job, job))
-        self.assertTrue(check({**job, "steps": [{"run": "echo changed"}]}, job))
+    def test_changed_workflow_requires_timeouts_on_all_runner_jobs(self):
+        before = {"build": {"runs-on": "ubuntu-latest"}}
+        after = {**before, "test": {"uses": "./.github/workflows/tests.yml"}}
+        problems = policy.compare("1", "check.yml", before, after)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'build' — set timeout-minutes", problems[0])
 
     def test_public_mac_migration_cannot_grow(self):
         old = {"runs-on": "blacksmith-12vcpu-macos-27", "timeout-minutes": "10"}

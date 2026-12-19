@@ -19,9 +19,10 @@ It never checks out candidate code. Changes merged here affect all repositories 
   16 expanded jobs. Conditions and `max-parallel` do not reduce the count.
   Reusable calls count once per expansion and omit the caller timeout. Check the callee separately.
 
-Existing limits can stay in place or shrink at the same filename and job ID.
-Add a missing timeout when editing a runner job. Adding copies of an oversized job requires
-fixing its limits. Renames count as additions. A simple condition may select between two approved
+Existing positive limits can stay in place or shrink at the same filename and job ID.
+In a changed workflow, give every runner job a literal timeout, including unchanged jobs.
+Adding copies of an oversized job requires fixing its limits. Renames count as additions.
+A simple condition may select between two approved
 literal runner labels. One choice may retain the previous literal label if the matrix does not grow.
 A public repository can move an existing `blacksmith-12vcpu-macos-27` job to `macos-latest`
 with a known matrix size and a literal timeout if neither increases.
