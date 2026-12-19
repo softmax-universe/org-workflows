@@ -21,7 +21,7 @@ jobs:
           BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
         run: |
           curl --fail --silent --show-error --retry 2 \
-            https://raw.githubusercontent.com/softmax-universe/org-workflows/af4d94ce1f3046e6d6363e7aa58c47ccc14cc28d/policy.py \
+            https://raw.githubusercontent.com/softmax-universe/org-workflows/71671939b3695505dd8e06fbd3e664d1aa7f132b/policy.py \
             --output "$RUNNER_TEMP/policy.py"
-          echo "6a18757cc279d833b2f5d1d87da3b4852beffbdd6be4a879c3b727720babd9fe  $RUNNER_TEMP/policy.py" | sha256sum --check
+          echo "d288afa91811cd48040fe2aadb2abf680aa4734c5a0e94382abe9d43a6d2d06a  $RUNNER_TEMP/policy.py" | sha256sum --check
           python3 -I "$RUNNER_TEMP/policy.py" --github
