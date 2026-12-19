@@ -7,6 +7,7 @@ Keep examples synthetic and private repository information out of code, issues a
 
 The [require-job-timeouts](.github/workflows/require-job-timeouts.yml) check compares changed workflows
 in the proposed merge with the event's base revision on pull requests and merge groups.
+The check uses GitHub-hosted `ubuntu-latest` in every repository, including private ones.
 It downloads [policy.py](policy.py) from a pinned commit here and reads Git blobs as YAML.
 It never checks out candidate code. Changes merged here affect all repositories using the rule.
 
@@ -22,6 +23,9 @@ Existing limits can stay in place or shrink at the same filename and job ID.
 Add a missing timeout when editing a runner job. Adding copies of an oversized job requires
 fixing its limits. Renames count as additions. A simple condition may select between two approved
 literal runner labels. One choice may retain the previous literal label if the matrix does not grow.
+A public repository can move an existing `blacksmith-12vcpu-macos-27` job to `macos-latest`
+with a known matrix size and a literal timeout if neither increases.
+
 The evaluator cannot trace upstream changes to an unchanged expression or count across files.
 It charges each unknown matrix 256 jobs against both revisions and rejects new unknown sizes.
 Use lists of literal scalar values, explicit mappings and unique keys.
@@ -34,6 +38,8 @@ From the target repository root, compare two committed revisions with a trusted 
 uv run /path/to/org-workflows/policy.py origin/main HEAD
 ```
 
+For a public repository, insert `--public` before the revisions to simulate the macOS migration rule.
+CI reads repository visibility directly from GitHub.
 Use the same base and merged result as CI for an exact comparison. Set `GITHUB_REPOSITORY_ID` to
 the target's numeric ID to reproduce exception matching. Run the policy tests here with
 `uv run --with pyyaml python -m unittest` and lint the workflow with `actionlint`.

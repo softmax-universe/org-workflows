@@ -159,7 +159,7 @@ def minutes(value):
     return 0
 
 
-def check_job(job, previous, size):
+def check_job(job, previous, size, public):
     old_size = matrix_size(matrix(previous))
     same = previous and size == old_size and matrix(job) == matrix(previous)
     expanded = not same and (size is None or old_size is None or size > old_size)
@@ -183,6 +183,16 @@ def check_job(job, previous, size):
             yield f"set timeout-minutes to 1–{MAX_TIMEOUT}"
 
     runner = job.get("runs-on")
+    if (
+        public
+        and previous.get("runs-on") == "blacksmith-12vcpu-macos-27"
+        and runner == "macos-latest"
+        and size is not None
+        and not expanded
+        and 0 < current <= minutes(old_timeout)
+    ):
+        return
+
     previous_label = previous.get("runs-on") if not expanded else None
     if not known_runner(runner, previous_label) and (
         not previous
@@ -193,7 +203,7 @@ def check_job(job, previous, size):
         yield "choose an approved runner of at most 8 vCPUs"
 
 
-def compare(repository_id, path, before, after):
+def compare(repository_id, path, before, after, *, public=False):
     errors = []
     old_total = sum(matrix_size(matrix(job)) or 256 for job in before.values())
     total = 0
@@ -203,7 +213,7 @@ def compare(repository_id, path, before, after):
             previous = {}
         size = matrix_size(matrix(job))
         total += size or 256
-        problems = list(check_job(job, previous, size))
+        problems = list(check_job(job, previous, size, public))
         if problems:
             key = digest(
                 repository_id,
@@ -239,6 +249,7 @@ def github_trees(repo, base, head):
     query($owner:String!, $repo:String!, $base:String!, $head:String!,
           $old:String!, $new:String!) {
       repository(owner:$owner, name:$repo) {
+        visibility
         base:object(expression:$base){oid}
         head:object(expression:$head){oid}
         old:object(expression:$old){... on Tree {entries {name oid mode}}}
@@ -275,7 +286,7 @@ def github_trees(repo, base, head):
             return {}
         return {entry["name"]: (entry["mode"], entry["oid"]) for entry in tree["entries"]}
 
-    return entries(data["old"]), entries(data["new"])
+    return entries(data["old"]), entries(data["new"]), data["visibility"] == "PUBLIC"
 
 
 def git_tree(ref):
@@ -291,7 +302,7 @@ def git_tree(ref):
 def main():
     if sys.argv[1:] == ["--github"]:
         repo = os.environ["GITHUB_REPOSITORY"]
-        before, after = github_trees(repo, os.environ["BASE_SHA"], os.environ["GITHUB_SHA"])
+        before, after, public = github_trees(repo, os.environ["BASE_SHA"], os.environ["GITHUB_SHA"])
 
         def read(oid):
             return command(
@@ -302,7 +313,8 @@ def main():
                 "Accept: application/vnd.github.raw",
             )
     else:
-        base, head = sys.argv[1:]
+        public = sys.argv[1:2] == ["--public"]
+        base, head = sys.argv[2:] if public else sys.argv[1:]
         before, after = git_tree(base), git_tree(head)
 
         def read(oid):
@@ -316,7 +328,9 @@ def main():
             if mode not in (0o100644, 0o100755):
                 raise ValueError("expected a regular file")
             old = jobs(read(before[path][1])) if path in before else {}
-            issues = compare(os.getenv("GITHUB_REPOSITORY_ID"), path, old, jobs(read(oid)))
+            issues = compare(
+                os.getenv("GITHUB_REPOSITORY_ID"), path, old, jobs(read(oid)), public=public
+            )
         except (yaml.YAMLError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
             issues = ["cannot evaluate YAML, use explicit mappings and unique keys"]
         for issue in issues:

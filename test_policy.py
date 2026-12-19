@@ -51,6 +51,20 @@ class WorkflowBudget(unittest.TestCase):
         self.assertFalse(check(job, job))
         self.assertTrue(check({**job, "steps": [{"run": "echo changed"}]}, job))
 
+    def test_public_mac_migration_cannot_grow(self):
+        old = {"runs-on": "blacksmith-12vcpu-macos-27", "timeout-minutes": "10"}
+        new = {"runs-on": "macos-latest", "timeout-minutes": "10"}
+        before = {"build": old}
+        self.assertTrue(check(new, old))
+        self.assertFalse(policy.compare("1", "ci.yml", before, {"build": new}, public=True))
+        for proposal in [
+            {"other": new},
+            {"build": {**new, "timeout-minutes": "11"}},
+            {"build": {**new, "runs-on": "macos-latest-large"}},
+            {"build": {**new, "strategy": {"matrix": {"x": ["a", "b"]}}}},
+        ]:
+            self.assertTrue(policy.compare("1", "ci.yml", before, proposal, public=True))
+
     def test_timeout_and_review_scope(self):
         for timeout in [None, "0", "16", "${{ inputs.minutes }}"]:
             job = {"timeout-minutes": timeout, "runs-on": "ubuntu-latest"}
