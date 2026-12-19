@@ -11,12 +11,16 @@ The check uses GitHub-hosted `ubuntu-latest` in every repository, including priv
 It downloads [policy.py](policy.py) from a pinned commit here and reads Git blobs as YAML.
 It never checks out candidate code. Changes merged here affect all repositories using the rule.
 
+Start with one to four jobs, two to four Linux vCPUs and five minutes per job.
+Run broad sweeps locally or on demand. Use one concurrent merge queue build by
+default. This check evaluates workflow files only. Queue settings are separate.
+
 - Set a positive integer `timeout-minutes` of at most 15 on every runner job.
 - Choose a standard Ubuntu or Windows label or an approved Namespace or Blacksmith Linux size
   with at most 8 vCPUs. See `RUNNERS` in the evaluator. macOS, privileged runners, unknown labels and
   arbitrary expressions need review.
 - Keep each static matrix to 8 jobs after exclusions and includes. Keep the whole workflow to
-  16 expanded jobs. Conditions and `max-parallel` do not reduce the count.
+  8 expanded jobs. Conditions and `max-parallel` do not reduce the count.
   Reusable calls count once per expansion and omit the caller timeout. Check the callee separately.
 
 Existing positive limits can stay in place or shrink at the same filename and job ID.

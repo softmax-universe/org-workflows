@@ -18,7 +18,7 @@ import yaml
 
 MAX_TIMEOUT = 15
 MAX_MATRIX = 8
-MAX_JOBS = 16
+MAX_JOBS = 8
 EXCEPTIONS: set[str] = set()
 
 RUNNERS = re.compile(

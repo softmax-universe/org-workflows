@@ -91,9 +91,13 @@ class WorkflowBudget(unittest.TestCase):
             "include": [{"color": "green"}],
         }
         job = {"uses": "./.github/workflows/reuse.yml", "strategy": {"matrix": matrix}}
-        two = {"one": job, "two": job}
-        self.assertFalse(policy.compare("1", "check.yml", {}, two))
-        self.assertTrue(policy.compare("1", "check.yml", {}, dict(two, three=job)))
+        self.assertFalse(check(job))
+        ninth = {"uses": "./.github/workflows/other.yml"}
+        nine = {"one": job, "two": ninth}
+        problems = policy.compare("1", "check.yml", {}, nine)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("reduce expanded jobs from 9 to 8", problems[0])
+        self.assertFalse(policy.compare("1", "check.yml", dict(nine, three=ninth), nine))
         matrix["include"].append({"os": "a", "arch": "x"})
         self.assertTrue(check(job))
 
