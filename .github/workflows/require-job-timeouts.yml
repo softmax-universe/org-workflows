@@ -20,7 +20,7 @@ concurrency:
 jobs:
   require-job-timeouts:
     if: github.event_name == 'pull_request'
-    runs-on: ${{ github.event.repository.private && 'nscloud-ubuntu-24.04-amd64-2x4' || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Changed workflow jobs declare timeout-minutes
