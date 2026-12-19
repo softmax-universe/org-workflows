@@ -10,6 +10,26 @@ def check(job, previous=None):
 
 
 class WorkflowBudget(unittest.TestCase):
+    def test_repair_invalid_workflow_without_inheriting_limits(self):
+        tree = {"check.yml": (0o100644, "old")}
+        after = {"check.yml": (0o100644, "new")}
+        valid = "jobs: {build: {runs-on: ubuntu-latest, timeout-minutes: 5}}"
+        with (
+            patch("sys.argv", ["policy.py", "base", "head"]),
+            patch.object(policy, "git_tree", side_effect=lambda ref: tree if ref == "base" else after),
+            patch.object(policy, "command") as read,
+            patch("builtins.print"),
+        ):
+            read.side_effect = ["", valid]
+            policy.main()
+            for candidate in ["", valid.replace(": 5", ": 50")]:
+                read.side_effect = ["jobs: [", candidate]
+                with self.assertRaises(SystemExit):
+                    policy.main()
+            read.side_effect = OSError("cannot read base")
+            with self.assertRaises(OSError):
+                policy.main()
+
     def test_runner_authority(self):
         for label in [
             "ubuntu-24.04",

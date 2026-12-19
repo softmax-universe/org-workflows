@@ -293,6 +293,17 @@ def git_tree(ref):
     return files
 
 
+INVALID_WORKFLOW = (yaml.YAMLError, ValueError, KeyError, TypeError, AttributeError, RecursionError)
+
+
+def baseline_jobs(source):
+    # An invalid base grants no exceptions. Check its replacement as a new workflow.
+    try:
+        return jobs(source)
+    except INVALID_WORKFLOW:
+        return {}
+
+
 def main():
     if sys.argv[1:] == ["--github"]:
         repo = os.environ["GITHUB_REPOSITORY"]
@@ -321,11 +332,11 @@ def main():
         try:
             if mode not in (0o100644, 0o100755):
                 raise ValueError("expected a regular file")
-            old = jobs(read(before[path][1])) if path in before else {}
+            old = baseline_jobs(read(before[path][1])) if path in before else {}
             issues = compare(
                 os.getenv("GITHUB_REPOSITORY_ID"), path, old, jobs(read(oid)), public=public
             )
-        except (yaml.YAMLError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        except INVALID_WORKFLOW:
             issues = ["cannot evaluate YAML, use explicit mappings and unique keys"]
         for issue in issues:
             print(f"Workflow {path!r} — {issue}")
