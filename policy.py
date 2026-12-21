@@ -19,7 +19,11 @@ import yaml
 MAX_TIMEOUT = 15
 MAX_MATRIX = 8
 MAX_JOBS = 8
-EXCEPTIONS: set[str] = set()
+EXCEPTIONS: set[str] = {
+    # softmax-universe/babybear macos-release.yml `build`: native macOS release build, measured 22-34 min
+    # on successful runs (50622704512, 50619955897, 50624774224); budget stays 150 (proof) / 300 (ordinary).
+    "0d82cff618b5424e1cf076b1b9506775f5d281210b6265452f95e15b993d08ca",
+}
 
 RUNNERS = re.compile(
     r"ubuntu-(?:latest|22\.04|24\.04)(?:-arm)?|ubuntu-slim"
