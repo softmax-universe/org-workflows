@@ -23,6 +23,8 @@ EXCEPTIONS: set[str] = {
     # softmax-universe/babybear macos-release.yml `build`: native macOS release build, measured 22-34 min
     # on successful runs (50622704512, 50619955897, 50624774224); budget stays 150 (proof) / 300 (ordinary).
     "0d82cff618b5424e1cf076b1b9506775f5d281210b6265452f95e15b993d08ca",
+    # Reviewed exception: private repo workflow native runner selector (see private review).
+    "269fec6fae7156ebe7dfa8f91d1dc070e9e0ddecdd6541c0a3fb75f458e6b728",
 }
 
 RUNNERS = re.compile(
