@@ -25,6 +25,9 @@ EXCEPTIONS: set[str] = {
     "0d82cff618b5424e1cf076b1b9506775f5d281210b6265452f95e15b993d08ca",
     # Reviewed exception: private repo workflow native runner selector (see private review).
     "269fec6fae7156ebe7dfa8f91d1dc070e9e0ddecdd6541c0a3fb75f458e6b728",
+    # softmax-universe/babybear ios-build.yml `simulator-build`: full iOS simulator suite on the native macOS runner,
+    # 1497 test cases pass in ~1h; the 60 min cap cancelled runs 51330073068 and 51330118895. Budget 120 min.
+    "dbc9961db2d005de97d0712059e82b5789a9852e99673c891269e3c38afe004e",
 }
 
 RUNNERS = re.compile(
