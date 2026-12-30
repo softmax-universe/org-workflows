@@ -25,6 +25,9 @@ EXCEPTIONS: set[str] = {
     "0d82cff618b5424e1cf076b1b9506775f5d281210b6265452f95e15b993d08ca",
     # Reviewed exception: private repo workflow native runner selector (see private review).
     "269fec6fae7156ebe7dfa8f91d1dc070e9e0ddecdd6541c0a3fb75f458e6b728",
+    # softmax-universe/coglet softmax-mac-deep.yml `macos-ui-tests-2`: second macos-latest UI test shard
+    # (timeout-minutes: 75) to cut deep Mac run latency (~60m -> ~45m); owner @daveey (coglet#2024), review 2027-03-30.
+    "9b6d7cc77786a8588bad823069a2965dc5b375551fb61a6c35773f3c21c402fe",
 }
 
 RUNNERS = re.compile(
